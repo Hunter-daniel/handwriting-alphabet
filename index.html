@@ -17,18 +17,36 @@
         var el = document.getElementById('fatal');
         if (!el) return;
         el.hidden = false;
-        el.textContent = '⚠️ ' + errors.concat(extra ? [extra] : []).join('  •  ') +
+        el.textContent = '\u26A0\uFE0F ' + errors.concat(extra ? [extra] : []).join('  \u2022  ') +
           '  [' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') + ']';
       }
       function report(text) {
         if (errors.indexOf(text) < 0) errors.push(text);
         render();
       }
-      window.addEventListener('error', function (e) { report('Error: ' + (e.message || e) + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
+      // window.onerror also catches syntax errors in older browsers
+      window.onerror = function (message, source, line) {
+        report('Error: ' + message + (line ? ' (line ' + line + ')' : ''));
+      };
       window.addEventListener('unhandledrejection', function (e) { report('Error: ' + ((e.reason && e.reason.message) || e.reason)); });
       window.__reportFatal = report;
       setTimeout(function () {
-        if (!window.__handReady && !errors.length) render('The app did not finish starting. Please reload the page.');
+        if (window.__handReady || errors.length) return;
+        var main = document.getElementById('main-script');
+        var why;
+        if (!main) {
+          why = 'The main program is missing from this page, so index.html was cut off or changed during upload. Upload the original file again (use Add file \u2192 Upload files, not copy/paste).';
+        } else {
+          var got = (main.text || '').length, want = +main.getAttribute('data-size');
+          if (want && got !== want) {
+            why = 'index.html was damaged during upload (program is ' + got + ' of ' + want + ' characters). Upload the original file again (Add file \u2192 Upload files, not copy/paste).';
+          } else if (!window.__handStage) {
+            why = 'Your browser refused to run the program (no error given). Make sure JavaScript is enabled and content blockers are off for this site, or try another browser.';
+          } else {
+            why = 'The program stopped at: ' + window.__handStage + '.';
+          }
+        }
+        render('App did not finish starting. ' + why);
       }, 6000);
     })();
   </script>
