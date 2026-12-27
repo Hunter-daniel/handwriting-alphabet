@@ -9,6 +9,23 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <div id="fatal" hidden></div>
+  <script>
+    (function () {
+      function report(text) {
+        var el = document.getElementById('fatal');
+        if (!el) return;
+        el.hidden = false;
+        el.textContent = '⚠️ ' + text;
+      }
+      window.addEventListener('error', function (e) { report('Error: ' + (e.message || e) + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
+      window.addEventListener('unhandledrejection', function (e) { report('Error: ' + ((e.reason && e.reason.message) || e.reason)); });
+      window.__reportFatal = report;
+      setTimeout(function () {
+        if (!window.__handReady) report('The app did not start. Please reload the page; if this keeps happening your browser may be too old — try the latest Safari or Chrome.');
+      }, 4000);
+    })();
+  </script>
   <header>
     <h1>✍️ Handwriting Alphabet</h1>
     <p>Photograph one sentence you wrote — get your whole alphabet.</p>
@@ -25,9 +42,9 @@
         <li>Tip: a pangram such as <i>“The quick brown fox jumps over the lazy dog”</i> captures every letter — but any sentence works.</li>
       </ul>
       <div class="row">
-        <button id="btn-camera" class="primary">📷 Open camera</button>
-        <label class="button" for="file-input">🖼️ Choose photo</label>
-        <input id="file-input" type="file" accept="image/*" hidden />
+        <button id="btn-camera" type="button" class="primary">📷 Open camera</button>
+        <button id="btn-file" type="button">🖼️ Choose photo</button>
+        <input id="file-input" class="visually-hidden" type="file" accept="image/*" tabindex="-1" />
       </div>
       <div id="camera-wrap" hidden>
         <video id="video" playsinline autoplay muted></video>
