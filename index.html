@@ -12,18 +12,24 @@
   <div id="fatal" hidden></div>
   <script>
     (function () {
-      function report(text) {
+      var errors = [];
+      function render(extra) {
         var el = document.getElementById('fatal');
         if (!el) return;
         el.hidden = false;
-        el.textContent = '⚠️ ' + text;
+        el.textContent = '⚠️ ' + errors.concat(extra ? [extra] : []).join('  •  ') +
+          '  [' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') + ']';
+      }
+      function report(text) {
+        if (errors.indexOf(text) < 0) errors.push(text);
+        render();
       }
       window.addEventListener('error', function (e) { report('Error: ' + (e.message || e) + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
       window.addEventListener('unhandledrejection', function (e) { report('Error: ' + ((e.reason && e.reason.message) || e.reason)); });
       window.__reportFatal = report;
       setTimeout(function () {
-        if (!window.__handReady) report('The app did not start. Please reload the page; if this keeps happening your browser may be too old — try the latest Safari or Chrome.');
-      }, 4000);
+        if (!window.__handReady && !errors.length) render('The app did not finish starting. Please reload the page.');
+      }, 6000);
     })();
   </script>
   <header>
