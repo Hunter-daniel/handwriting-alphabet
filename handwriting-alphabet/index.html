@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Handwriting Alphabet Generator</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header>
+    <h1>✍️ Handwriting Alphabet</h1>
+    <p>Photograph one sentence you wrote — get your whole alphabet.</p>
+  </header>
+
+  <main>
+    <!-- STEP 1 -->
+    <section id="step-capture" class="card">
+      <h2><span class="num">1</span> Photograph your sentence</h2>
+      <ul class="tips">
+        <li>Write one sentence on <b>plain, unlined paper</b> with a dark pen.</li>
+        <li>Leave clear spaces between words. Print or cursive both work (print is more accurate).</li>
+        <li>Good light, no shadows, hold the phone parallel to the page.</li>
+        <li>Tip: a pangram such as <i>“The quick brown fox jumps over the lazy dog”</i> captures every letter — but any sentence works.</li>
+      </ul>
+      <div class="row">
+        <button id="btn-camera" class="primary">📷 Open camera</button>
+        <label class="button" for="file-input">🖼️ Choose photo</label>
+        <input id="file-input" type="file" accept="image/*" hidden />
+      </div>
+      <div id="camera-wrap" hidden>
+        <video id="video" playsinline autoplay muted></video>
+        <div class="row">
+          <button id="btn-shoot" class="primary big">● Capture</button>
+          <button id="btn-flip">🔄 Switch camera</button>
+          <button id="btn-cam-cancel">Cancel</button>
+        </div>
+      </div>
+      <p id="camera-msg" class="msg" hidden></p>
+      <div class="row saved-row" id="saved-row" hidden>
+        <button id="btn-load-saved">↩︎ Load my saved handwriting</button>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section id="step-crop" class="card" hidden>
+      <h2><span class="num">2</span> Select the writing &amp; type it</h2>
+      <p class="hint">Drag a box around just the sentence (optional).</p>
+      <div class="canvas-wrap"><canvas id="crop-canvas"></canvas></div>
+      <div class="row">
+        <button id="btn-crop-reset">Reset selection</button>
+        <button id="btn-rotate">⟳ Rotate 90°</button>
+      </div>
+      <label class="field">Type exactly what you wrote (same line breaks not needed)
+        <textarea id="sentence" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false"
+          placeholder="The quick brown fox jumps over the lazy dog"></textarea>
+      </label>
+      <label class="field">Ink detection sensitivity <output id="sens-out">15</output>
+        <input id="sens" type="range" min="5" max="35" value="15" />
+      </label>
+      <button id="btn-analyze" class="primary big">Analyze handwriting →</button>
+      <p id="analyze-msg" class="msg" hidden></p>
+    </section>
+
+    <!-- STEP 3 -->
+    <section id="step-review" class="card" hidden>
+      <h2><span class="num">3</span> Check the letters</h2>
+      <p class="hint">Each box is one letter. Tap a box to fix its label, merge or split it. Clear the label to ignore a box.</p>
+      <div class="canvas-wrap"><canvas id="review-canvas"></canvas></div>
+      <div id="strip" class="strip"></div>
+      <div id="editor" class="editor" hidden>
+        <button id="ed-prev" aria-label="previous">◀</button>
+        <input id="ed-label" maxlength="2" autocapitalize="off" autocomplete="off" aria-label="letter" />
+        <button id="ed-next" aria-label="next">▶</button>
+        <button id="ed-merge">Merge →</button>
+        <button id="ed-split">Split</button>
+        <button id="ed-delete">Ignore</button>
+      </div>
+      <button id="btn-generate" class="primary big">Generate my alphabet →</button>
+    </section>
+
+    <!-- STEP 4 -->
+    <section id="step-result" class="card" hidden>
+      <h2><span class="num">4</span> Your alphabet</h2>
+      <div class="legend">
+        <span><i style="background:#16a34a"></i>from your photo</span>
+        <span><i style="background:#2563eb"></i>transformed from your letters</span>
+        <span><i style="background:#ea580c"></i>generated in your style</span>
+      </div>
+      <p id="result-summary" class="hint"></p>
+      <canvas id="sheet" class="sheet"></canvas>
+
+      <details class="style-panel" open>
+        <summary>Fine-tune the generated letters</summary>
+        <div class="grid">
+          <label>Slant <output data-for="slant"></output><input data-style="slant" type="range" min="-0.6" max="0.6" step="0.01" /></label>
+          <label>Stroke weight <output data-for="weight"></output><input data-style="weight" type="range" min="0.04" max="0.4" step="0.005" /></label>
+          <label>Letter width <output data-for="widthScale"></output><input data-style="widthScale" type="range" min="0.5" max="1.8" step="0.01" /></label>
+          <label>Tall-letter height <output data-for="asc"></output><input data-style="asc" type="range" min="1.2" max="3" step="0.01" /></label>
+          <label>Capital height <output data-for="cap"></output><input data-style="cap" type="range" min="1.1" max="3" step="0.01" /></label>
+          <label>Descender depth <output data-for="desc"></output><input data-style="desc" type="range" min="0.3" max="1.6" step="0.01" /></label>
+          <label>Wobble <output data-for="wobble"></output><input data-style="wobble" type="range" min="0" max="1.5" step="0.01" /></label>
+          <label>Roundness <output data-for="roundness"></output><input data-style="roundness" type="range" min="0" max="1" step="0.01" /></label>
+          <label>Letter spacing <output data-for="spacing"></output><input data-style="spacing" type="range" min="-0.3" max="0.8" step="0.01" /></label>
+          <label>Ink colour <input id="ink" type="color" /></label>
+        </div>
+        <label class="check"><input id="use-derived" type="checkbox" checked /> Build missing letters by mirroring / rotating / resizing your real ones (b↔d↔p↔q, n↔u, c↔C…)</label>
+        <button id="btn-reset-style">Reset to measured style</button>
+      </details>
+
+      <div class="row">
+        <button id="btn-dl-sheet" class="primary">⬇︎ Download alphabet PNG</button>
+        <button id="btn-save">💾 Save on this device</button>
+        <button id="btn-restart">Start over</button>
+      </div>
+
+      <h3>Write anything in your handwriting</h3>
+      <textarea id="playground" rows="3">Pack my box with five dozen liquor jugs.
+Hello from my own handwriting!</textarea>
+      <div class="row">
+        <label class="inline">Size <input id="pg-size" type="range" min="16" max="70" value="34" /></label>
+        <label class="check"><input id="pg-ruled" type="checkbox" /> Lined paper</label>
+        <button id="pg-shuffle">🎲 Vary</button>
+        <button id="btn-dl-text">⬇︎ PNG</button>
+      </div>
+      <canvas id="pg-canvas" class="sheet"></canvas>
+    </section>
+  </main>
+
+  <div id="busy" hidden><div class="spinner"></div><p id="busy-msg">Working…</p></div>
+  <footer>Everything runs on your phone — photos are never uploaded.</footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
